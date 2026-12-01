@@ -71,21 +71,90 @@ Handy demo hooks: **student1** is mid-way through four courses (one is the priva
 
 ## Installation (Windows + WAMP / XAMPP, also Linux / macOS)
 
-Requirements: **Node.js 18+** (22 recommended) and **MySQL or MariaDB** (WAMP/XAMPP is fine).
+> ⚠️ **StudyHall is a Node.js app, not a PHP app.** WAMP/XAMPP is used **only for MySQL** (and phpMyAdmin). The app itself is started with Node and runs on its own port (`3000`). Opening `http://localhost/study_hall` in the browser only shows Apache's folder listing — always use **`http://localhost:3000`**.
 
-1. **Install packages**
+### Requirements
+
+- **Node.js 18+** (LTS recommended) – download from <https://nodejs.org>. Check it in a Command Prompt:
+  ```bash
+  node -v
+  npm -v
+  ```
+- **MySQL or MariaDB** – WAMP or XAMPP is fine. Start it and wait until the tray icon is **green**.
+- An internet connection for `npm install` (and for live-class video across different networks).
+
+### Step-by-step
+
+1. **Put the project in your web folder**, for example:
+   ```
+   C:\wamp64\www\study_hall
+   ```
+   (Any folder works, but the folder must contain `package.json` and `server.js`.)
+
+2. **Open a terminal inside the project folder.**
+   In File Explorer open the `study_hall` folder, click the address bar, type `cmd` and press **Enter**. The prompt must end with the project path:
+   ```
+   C:\wamp64\www\study_hall>
+   ```
+   Or, from any Command Prompt:
+   ```
+   cd /d C:\wamp64\www\study_hall
+   ```
+   > ❌ Do **not** run `npm install` from `C:\Windows\System32` — npm will fail with `EPERM` / `ENOENT: package.json` because it is looking in the wrong folder. Type only the command itself; do not paste the prompt text (`C:\...>`) in front of it.
+
+3. **Install the packages**
    ```bash
    npm install
    ```
-2. **Create the database** – start MySQL, open **phpMyAdmin → Import**, choose `sql/database.sql` and press *Go*. (It creates the `study_hall` database, all tables and the demo data. Dates in the demo data are relative to the moment of import.)
-3. **Configure** – copy `.env.example` to `.env` and adjust `DB_USER` / `DB_PASS` (WAMP default: user `root`, empty password) and set a long random `JWT_SECRET`.
-4. **Run**
+   Wait until the prompt returns (1–2 minutes). A `node_modules` folder will appear.
+
+4. **Create the database** – with MySQL running, open <http://localhost/phpmyadmin> → **Import** → choose `sql/database.sql` → press **Go**. It creates the `study_hall` database, all tables and the demo data. (Dates in the demo data are relative to the moment of import.)
+
+5. **Configure (optional on WAMP)** – copy `.env.example` to `.env`:
+   ```bash
+   copy .env.example .env
+   ```
+   ```ini
+   PORT=3000
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_USER=root
+   DB_PASS=
+   DB_NAME=study_hall
+   JWT_SECRET=put-a-long-random-string-here
+   TZ=Asia/Colombo
+   ```
+   The built-in defaults already match a standard WAMP install (user `root`, empty password), so this step is only needed if your MySQL password or port is different. Set `JWT_SECRET` to a long random string for anything beyond local testing.
+
+6. **Start the server**
    ```bash
    npm start
    ```
-   Open <http://localhost:3000>.
+   You should see:
+   ```
+   StudyHall running at http://localhost:3000
+   ```
+   **Keep this terminal window open** – closing it stops the server. To stop it yourself press `Ctrl + C`; to start again just run `npm start`.
+
+7. **Open the app** in your browser: <http://localhost:3000> and sign in with one of the [demo logins](#demo-logins).
 
 To rebuild the SQL file after editing the seed data: `npm run seed`, then import again.
+
+### Troubleshooting
+
+| Problem | Cause | Fix |
+|---|---|---|
+| Browser shows **"Index of /study_hall"** | You opened the Apache URL `localhost/study_hall` | Open **`http://localhost:3000`** |
+| `'node' is not recognized` | Node.js not installed, or the terminal was opened before installing | Install Node LTS, then open a **new** Command Prompt |
+| `npm error EPERM … C:\Windows\System32\package-lock.json` or `ENOENT … package.json` | The terminal is in the wrong folder | `cd /d` into the project folder (step 2) and run the command again |
+| `'C:\wamp64\www\study_hall>' is not recognized` | The prompt text was typed/pasted as part of the command | Type only the command (`npm install`, `npm start`) |
+| PowerShell says *running scripts is disabled* | PowerShell execution policy | Use **Command Prompt (cmd)** instead |
+| `Cannot find module '…'` | `npm install` was not run (no `node_modules`) | Run `npm install` in the project folder |
+| `ECONNREFUSED` / `Access denied for user` | MySQL is not running, or wrong credentials / port | Make sure WAMP is green; check `DB_USER`, `DB_PASS`, `DB_PORT` in `.env` |
+| `Unknown database 'study_hall'` | The SQL file was not imported | Import `sql/database.sql` in phpMyAdmin (step 4) |
+| `EADDRINUSE` | Port 3000 is already in use | Set `PORT=3001` in `.env` and open `http://localhost:3001` (don't use port 80 – Apache uses it) |
+| Server starts but login fails | Database empty or `.env` points to a different DB | Check that the `users` table has rows in phpMyAdmin; re-import `sql/database.sql` |
+| Camera / screen share does not work | Browsers require HTTPS or `localhost` | Open the app via `http://localhost:3000`, not via a LAN IP |
 
 ## Tests
 
