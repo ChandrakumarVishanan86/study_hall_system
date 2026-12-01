@@ -1,0 +1,18 @@
+const cfg = require('./src/config'); process.env.TZ = cfg.TZ;
+const express = require('express'), http = require('http'), path = require('path'), helmet = require('helmet'), cookieParser = require('cookie-parser'), A = require('./src/auth'), { HttpError } = require('./src/util');
+const app = express(), server = http.createServer(app);
+app.disable('x-powered-by'); app.set('trust proxy', 1);
+app.use(helmet({ contentSecurityPolicy: { useDefaults: true, directives: { 'script-src': ["'self'"], 'script-src-attr': ["'none'"], 'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'], 'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'], 'img-src': ["'self'", 'data:', 'blob:'], 'media-src': ["'self'", 'blob:'], 'connect-src': ["'self'", 'ws:', 'wss:'], 'frame-src': ["'none'"], 'upgrade-insecure-requests': null } }, crossOriginEmbedderPolicy: false }));
+app.use(express.json({ limit: '300kb' })); app.use(cookieParser()); app.use(A.loadUser);
+app.use('/media', express.static(path.join(cfg.UPLOAD_DIR, 'demo'), { maxAge: '1d' }));
+app.use('/api', A.csrf);
+app.use('/api/auth', require('./src/routes/auth'));
+for (const f of ['courses', 'quizzes', 'assignments', 'live', 'social', 'reports']) app.use('/api', require('./src/routes/' + f));
+app.use('/api/admin', require('./src/routes/admin'));
+app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'Unknown API endpoint.' }));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0, etag: true }));
+app.get(/^\/(?!api(?:\/|$)|socket\.io|media(?:\/|$))[^.]*$/, (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.use((err, req, res, next) => { if (res.headersSent) return next(err); if (err instanceof HttpError) return res.status(err.status).json({ success: false, message: err.message, ...(err.extra || {}) }); if (err.type === 'entity.parse.failed') return res.status(400).json({ success: false, message: 'Malformed request.' }); if (err.code === 'LIMIT_UNEXPECTED_FILE') return res.status(422).json({ success: false, message: 'Unexpected file field.' }); console.error(err); res.status(500).json({ success: false, message: 'Something went wrong on the server.' }); });
+app.set('live', require('./src/live')(server));
+if (require.main === module) server.listen(cfg.PORT, () => console.log(`${cfg.APP_NAME} running at http://localhost:${cfg.PORT}`));
+module.exports = { app, server };
